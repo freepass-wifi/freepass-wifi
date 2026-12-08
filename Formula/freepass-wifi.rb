@@ -1,13 +1,13 @@
 class FreepassWifi < Formula
   desc "Sends the KT_starbucks Wi-Fi portal consent request on every join"
-  homepage "https://github.com/kecan0406/homebrew-freepass-wifi"
-  url "https://github.com/kecan0406/homebrew-freepass-wifi/archive/refs/tags/v0.1.1.tar.gz"
-  sha256 "13d782d1330f23387fab95ccc4ea836c7db8a32ba9ca0dac78ade263367dd9bd"
+  homepage "https://github.com/freepass-wifi/freepass-wifi"
+  url "https://github.com/freepass-wifi/freepass-wifi/archive/refs/tags/v0.1.1.tar.gz"
+  sha256 "c7aaf3839f4f8d943167956f76c1f63ba892205c76e5caa86393e1ba38877ad7"
   license "MIT"
-  head "https://github.com/kecan0406/homebrew-freepass-wifi.git", branch: "main"
+  head "https://github.com/freepass-wifi/freepass-wifi.git", branch: "main"
 
   bottle do
-    root_url "https://github.com/kecan0406/homebrew-freepass-wifi/releases/download/v0.1.1"
+    root_url "https://github.com/freepass-wifi/freepass-wifi/releases/download/v0.1.1"
     sha256 cellar: :any_skip_relocation, arm64_sequoia: "5be638292b9b17e025216084e9a6df228081b4419b6113db86b5f1810508fb74"
     sha256 cellar: :any_skip_relocation, sequoia:       "3d38c8c014ad9c4a5317bdb2888ebbb077c50271430e67f4d6181fa5d7a547b2"
   end

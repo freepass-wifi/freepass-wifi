@@ -5,7 +5,7 @@ macOS agent that sends the KT_starbucks captive portal consent request on each j
 ## Layout
 
 - `Sources/freepass-wifi.swift`: the whole program. CLI (`on`, `off`, `status`, hidden `run`), stage watcher, HTTP client, portal flow.
-- `Formula/freepass-wifi.rb`: builds the tagged release (or `--HEAD`) with `swiftc` and defines the launchd service. The repo is the tap, hence the `homebrew-` name.
+- `Formula/freepass-wifi.rb`: builds the tagged release (or `--HEAD`) with `swiftc` and defines the launchd service. The repo is the tap; its name has no `homebrew-` prefix, so `brew tap` needs the repo URL.
 - `README.md`: user docs in Korean, including the terms each request agrees to.
 - `docs/teardown.md`: portal and macOS analysis in Korean.
 
