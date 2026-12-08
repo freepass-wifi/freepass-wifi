@@ -8,6 +8,8 @@ macOS agent that sends the KT_starbucks captive portal consent request on each j
 - `Formula/freepass-wifi.rb`: builds the tagged release (or `--HEAD`) with `swiftc` and defines the launchd service. The repo is the tap; its name has no `homebrew-` prefix, so `brew tap` needs the repo URL.
 - `README.md`: user docs in Korean, including the terms each request agrees to.
 - `docs/teardown.md`: portal and macOS analysis in Korean.
+- `CHANGELOG.md`: user-facing changes in polite Korean (합니다체), `## Unreleased` on top, then one section per version.
+- `CONTRIBUTING.md`: the check and the rules below, in Korean for contributors. Change both together.
 
 ## Check before each commit
 
@@ -22,7 +24,7 @@ Do not run `freepass-wifi on` or `off` while developing: they restart or stop th
 
 ## Release
 
-Tag `vX.Y.Z` on main and push the tag. `.github/workflows/release.yml` then points the formula's `url` and `sha256` at the tag, builds bottles on macOS 15 (arm64 and Intel), attaches them to the GitHub release, and commits the `bottle do` block to main. Pull main afterwards. To bottle an existing tag, run the workflow by hand with that tag.
+Rename `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z`, add an empty `## Unreleased` above it, and commit. Then tag `vX.Y.Z` on main and push the tag. `.github/workflows/release.yml` stops before touching main when that section is missing or empty, uses it as the release notes, points the formula's `url` and `sha256` at the tag, builds bottles on macOS 15 (arm64 and Intel), attaches them to the GitHub release, and commits the `bottle do` block to main. Pull main afterwards. To bottle an existing tag, run the workflow by hand with that tag.
 
 ## Rules
 
@@ -34,3 +36,4 @@ Tag `vX.Y.Z` on main and push the tag. `.github/workflows/release.yml` then poin
 - Add a category (enum case, error case, outcome) only where handling differs.
 - Output is English system messages only: state, result, error. `on`, `off` and `status` print the resulting state; failures print `error: ...` to stderr. Explanations and terms go in the README.
 - Logged URLs mask `ID`, `ip`, `mac` and `ap_mac`.
+- A change a user would notice adds a line for that user under `## Unreleased` in `CHANGELOG.md`, in the same commit: what changed, and "전에는 …" when the old behavior helps.
