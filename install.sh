@@ -1,5 +1,6 @@
 #!/bin/sh
-# Installs or updates freepass-wifi for this computer. It never turns it on.
+# Installs or updates freepass-wifi for this computer and turns it on.
+# An update keeps it off when it was turned off.
 #   curl -fsSL https://raw.githubusercontent.com/freepass-wifi/freepass-wifi/main/install.sh | sh
 set -eu
 
@@ -37,10 +38,10 @@ install_linux() {
   (cd "$tmp/package" && ./install.sh)
 }
 
-was_on=false
+was_off=false
 if command -v freepass-wifi >/dev/null 2>&1; then
   case "$(freepass-wifi status 2>/dev/null || true)" in
-    "freepass-wifi is on"*) was_on=true ;;
+    "freepass-wifi is off"*) was_off=true ;;
   esac
 fi
 
@@ -50,9 +51,8 @@ case "$(uname -s)" in
   *) fail "unsupported system: $(uname -s)" ;;
 esac
 
-if $was_on; then
-  freepass-wifi on
-else
+if $was_off; then
   freepass-wifi status
-  echo "Read the terms at https://github.com/freepass-wifi/freepass-wifi, then run: freepass-wifi on"
+else
+  freepass-wifi on
 fi
