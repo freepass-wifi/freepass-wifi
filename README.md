@@ -12,11 +12,10 @@
 
 ## 설치
 
-macOS:
+macOS에서는 터미널에서 아래 명령을 실행합니다. [Homebrew](https://brew.sh)가 필요합니다. 같은 명령을 다시 실행하면 최신 버전으로 업데이트합니다.
 
 ```
-brew tap freepass-wifi/freepass-wifi https://github.com/freepass-wifi/freepass-wifi
-brew install freepass-wifi/freepass-wifi/freepass-wifi
+curl -fsSL https://raw.githubusercontent.com/freepass-wifi/freepass-wifi/main/install.sh | sh
 freepass-wifi on
 ```
 
