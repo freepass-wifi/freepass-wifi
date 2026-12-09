@@ -4,7 +4,7 @@ class FreepassWifi < Formula
   url "https://github.com/freepass-wifi/freepass-wifi/archive/refs/tags/v0.1.1.tar.gz"
   sha256 "c7aaf3839f4f8d943167956f76c1f63ba892205c76e5caa86393e1ba38877ad7"
   license "MIT"
-  head "https://github.com/freepass-wifi/freepass-wifi.git", branch: "main"
+  head "https://github.com/freepass-wifi/freepass-wifi-macos.git", branch: "main"
 
   bottle do
     root_url "https://github.com/freepass-wifi/freepass-wifi/releases/download/v0.1.1"

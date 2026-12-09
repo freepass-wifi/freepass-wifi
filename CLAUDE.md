@@ -1,39 +1,29 @@
 # freepass-wifi
 
-macOS agent that sends the KT_starbucks captive portal consent request on each join, so the portal window never appears. One Swift file, built by a Homebrew formula and run by `brew services`.
+Hub of the freepass-wifi organization and its Homebrew tap. Each OS has its own repository: `freepass-wifi-macos` (Swift), `freepass-wifi-linux` (Go), `freepass-wifi-windows` (Rust). This repository holds what they share: the user-facing entry point, the terms, the rules every OS version follows, and the formula.
 
 ## Layout
 
-- `Sources/freepass-wifi.swift`: the whole program. CLI (`on`, `off`, `status`, hidden `run`), stage watcher, HTTP client, portal flow.
-- `Formula/freepass-wifi.rb`: builds the tagged release (or `--HEAD`) with `swiftc` and defines the launchd service. The repo is the tap; its name has no `homebrew-` prefix, so `brew tap` needs the repo URL.
-- `README.md`: user docs in Korean, including the terms each request agrees to.
-- `docs/teardown.md`: portal and macOS analysis in Korean.
-- `CHANGELOG.md`: user-facing changes in polite Korean (합니다체), `## Unreleased` on top, then one section per version.
-- `CONTRIBUTING.md`: the check and the rules below, in Korean for contributors. Change both together.
+- `README.md`: user docs in Korean: what it does, the OS repositories, install, the terms each request agrees to.
+- `CONTRIBUTING.md`: where to contribute, the rules below and the release conventions, in Korean. Change both together.
+- `Formula/freepass-wifi.rb`: builds the macOS version from `freepass-wifi-macos` and defines the launchd service. The repo is the tap; its name has no `homebrew-` prefix, so `brew tap` needs the repo URL. `freepass-wifi-macos`'s release workflow rewrites `url`, `sha256` and the `bottle do` block and pushes them to main through the organization's GitHub App; edit the other lines by hand. Pull main after a macOS release.
+- `docs/banner.png`: also shown by the org profile (`freepass-wifi/.github`) and the `freepass-wifi-macos` README.
 
 ## Check before each commit
 
 ```
-swiftc -O -swift-version 5 -module-name FreepassWifi -o "$TMPDIR/freepass-wifi" Sources/freepass-wifi.swift
-"$TMPDIR/freepass-wifi" --help
 ruby -c Formula/freepass-wifi.rb
 ```
 
-There is no test suite. The portal flow can only be verified at a store; the service logs to `$(brew --prefix)/var/log/freepass-wifi.log`.
-Do not run `freepass-wifi on` or `off` while developing: they restart or stop the installed service. `status` is read-only.
+## Rules every OS version follows
 
-## Release
-
-Rename `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z`, add an empty `## Unreleased` above it, and commit. Then tag `vX.Y.Z` on main and push the tag. `.github/workflows/release.yml` stops before touching main when that section is missing or empty, uses it as the release notes, points the formula's `url` and `sha256` at the tag, builds bottles on macOS 15 (arm64 and Intel), attaches them to the GitHub release, and commits the `bottle do` block to main. Pull main afterwards. To bottle an existing tag, run the workflow by hand with that tag.
-
-## Rules
-
-- Requests match the browser's: header order, cookies, form encoding, HTTP/1.1. Which of these the portal checks is unknown.
-- Bind every connection to the Wi-Fi interface with `IP_BOUND_IF`. Never call `CNMarkPortalOffline`. On failure, open the portal in the browser.
-- Data is only POSTed under `first.wifi.olleh.com/starbucks/`.
-- Act only when the stage is `ThirdPartyApp`; that already limits the agent to the claimed SSIDs.
-- Handle only what the documented portal flow needs. No general-purpose URL or HTTP features.
-- Add a category (enum case, error case, outcome) only where handling differs.
+- Commands are `on`, `off` and `status`. Installing does not turn it on; only `on` does.
 - Output is English system messages only: state, result, error. `on`, `off` and `status` print the resulting state; failures print `error: ...` to stderr. Explanations and terms go in the README.
+- Act only on `KT_starbucks` and `KT_starbucks_Secure`. Send nothing on other networks.
+- Requests match the browser's: header order, cookies, form encoding, HTTP/1.1.
+- Bind every connection to the Wi-Fi interface with the OS's mechanism. On failure, open the portal in the browser.
+- Data is only POSTed under `first.wifi.olleh.com/starbucks/`.
+- Handle only what the documented portal flow needs. No general-purpose URL or HTTP features.
 - Logged URLs mask `ID`, `ip`, `mac` and `ap_mac`.
-- A change a user would notice adds a line for that user under `## Unreleased` in `CHANGELOG.md`, in the same commit: what changed, and "전에는 …" when the old behavior helps.
+- READMEs hold only what users need, in polite Korean (합니다체).
+- Releases: tag `vX.Y.Z`, notes from the `## X.Y.Z` section of `CHANGELOG.md` (`## Unreleased` on top), published rather than draft. Linux and Windows attach `freepass-wifi-<os>-<arch>` assets with no version in the name (`freepass-wifi-linux-amd64.tar.gz`, `freepass-wifi-windows-x64.zip`) plus a `.sha256` file for each.
