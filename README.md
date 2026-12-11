@@ -14,7 +14,7 @@
 
 설치하면 바로 켜집니다. 설치하기 전에 [동의 내용](#동의-내용)을 읽어 주세요.
 
-macOS에서는 터미널에서 아래 명령을 실행합니다. [Homebrew](https://brew.sh)가 필요합니다.
+macOS와 Linux에서는 터미널에서 아래 명령을 실행합니다. macOS에서는 [Homebrew](https://brew.sh)가 필요합니다. Linux에서는 systemd가 필요하며, 설치할 때 `sudo` 암호를 묻습니다.
 
 ```
 curl -fsSL https://raw.githubusercontent.com/freepass-wifi/freepass-wifi/main/install.sh | sh
@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/freepass-wifi/freepass-wifi/main/in
 
 같은 명령을 다시 실행하면 최신 버전으로 업데이트합니다. 꺼 두었다면 꺼진 상태를 그대로 둡니다.
 
-Linux와 Windows는 각 저장소의 안내를 따라 주세요.
+Windows는 [저장소](https://github.com/freepass-wifi/freepass-wifi-windows)의 안내를 따라 주세요.
 
 ## 동의 내용
 
