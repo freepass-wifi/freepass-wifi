@@ -1,0 +1,127 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check syntax and shell lint
+        run: |
+          command -v dash >/dev/null || sudo apt-get install -y dash
+          ruby -c Formula/freepass-wifi.rb
+          dash -n install.sh
+          shellcheck -s sh install.sh
+      - name: Smoke-test install.sh with stubs
+        run: |
+          set -eu
+          repo_root=$PWD
+          root=$(mktemp -d)
+          trap 'rm -rf -- "$root"' EXIT
+
+          reset_sb() {
+            sb="$root/$1"
+            mkdir -p "$sb/bin" "$sb/tmp" "$sb/pkg"
+            : > "$sb/log"
+          }
+
+          # 1. macOS fresh install -> brew install + freepass-wifi on
+          reset_sb macos-fresh
+          cat > "$sb/bin/uname" <<'EOF'
+          #!/bin/sh
+          echo Darwin
+          EOF
+          cat > "$sb/bin/brew" <<'EOF'
+          #!/bin/sh
+          echo "brew $*" >> "$STUB_LOG"
+          case "$1" in
+            tap) exit 0 ;;
+            list) exit 1 ;;
+            install)
+              cat > "$STUB_DIR/bin/freepass-wifi" <<'FW'
+          #!/bin/sh
+          echo "fw $*" >> "$STUB_LOG"
+          FW
+              chmod +x "$STUB_DIR/bin/freepass-wifi"
+              ;;
+          esac
+          EOF
+          chmod +x "$sb/bin/uname" "$sb/bin/brew"
+          env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"
+          grep -Fqx 'brew install freepass-wifi/freepass-wifi/freepass-wifi' "$sb/log"
+          grep -Fqx 'fw on' "$sb/log"
+
+          # 2. macOS update while off -> brew upgrade + freepass-wifi status (stays off)
+          reset_sb macos-off
+          cat > "$sb/bin/uname" <<'EOF'
+          #!/bin/sh
+          echo Darwin
+          EOF
+          cat > "$sb/bin/brew" <<'EOF'
+          #!/bin/sh
+          echo "brew $*" >> "$STUB_LOG"
+          case "$1" in
+            tap) [ $# -eq 1 ] && echo "freepass-wifi/freepass-wifi"; exit 0 ;;
+            list|update|upgrade) exit 0 ;;
+            *) exit 1 ;;
+          esac
+          EOF
+          cat > "$sb/bin/freepass-wifi" <<'EOF'
+          #!/bin/sh
+          echo "fw $*" >> "$STUB_LOG"
+          [ "$1" = "status" ] && echo "freepass-wifi is off"
+          exit 0
+          EOF
+          chmod +x "$sb/bin/uname" "$sb/bin/brew" "$sb/bin/freepass-wifi"
+          env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"
+          grep -Fqx 'brew upgrade freepass-wifi/freepass-wifi/freepass-wifi' "$sb/log"
+          [ "$(grep -c '^fw status$' "$sb/log")" -eq 2 ]
+          ! grep -Fqx 'fw on' "$sb/log"
+
+          # 3. Linux fresh install with valid checksum -> runs archive installer + freepass-wifi on
+          reset_sb linux-ok
+          cat > "$sb/bin/uname" <<'EOF'
+          #!/bin/sh
+          [ "${1:-}" = "-m" ] && echo x86_64 || echo Linux
+          EOF
+          printf '#!/bin/sh\necho "pkg-install" >> "$STUB_LOG"\ncat > "$STUB_DIR/bin/freepass-wifi" <<'\''FW'\''\n#!/bin/sh\necho "fw $*" >> "$STUB_LOG"\nFW\nchmod +x "$STUB_DIR/bin/freepass-wifi"\n' > "$sb/pkg/install.sh"
+          printf 'dummy\n' > "$sb/pkg/freepass-wifi"
+          chmod +x "$sb/pkg/install.sh"
+          tar -czf "$sb/asset.tar.gz" -C "$sb/pkg" freepass-wifi install.sh
+          sha=$(sha256sum "$sb/asset.tar.gz" | cut -d ' ' -f 1)
+          printf '%s  freepass-wifi-linux-amd64.tar.gz\n' "$sha" > "$sb/asset.sha256"
+          cat > "$sb/bin/curl" <<'EOF'
+          #!/bin/sh
+          out=
+          url=
+          while [ $# -gt 0 ]; do
+            if [ "$1" = "-o" ]; then out="$2"; shift 2; else url="$1"; shift; fi
+          done
+          case "$url" in
+            *.sha256) cp "$STUB_DIR/asset.sha256" "$out" ;;
+            *.tar.gz) cp "$STUB_DIR/asset.tar.gz" "$out" ;;
+            *) exit 1 ;;
+          esac
+          EOF
+          chmod +x "$sb/bin/uname" "$sb/bin/curl"
+          env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"
+          grep -Fqx 'pkg-install' "$sb/log"
+          grep -Fqx 'fw on' "$sb/log"
+
+          # 4. Linux checksum mismatch -> fails without running archive installer
+          reset_sb linux-bad
+          cp "$root/linux-ok/bin/uname" "$root/linux-ok/bin/curl" "$sb/bin/"
+          cp "$root/linux-ok/asset.tar.gz" "$sb/asset.tar.gz"
+          printf '%064d  freepass-wifi-linux-amd64.tar.gz\n' 0 > "$sb/asset.sha256"
+          if env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"; then
+            echo "error: expected checksum mismatch failure" >&2
+            exit 1
+          fi
+          ! grep -Fq 'pkg-install' "$sb/log"
