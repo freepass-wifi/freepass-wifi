@@ -7,7 +7,7 @@ set -eu
 tmp=
 
 cleanup() {
-  [ -n "$tmp" ] && rm -rf -- "$tmp"
+  [ -n "$tmp" ] && { rm -rf -- "$tmp" || true; }
   tmp=
 }
 
@@ -20,7 +20,7 @@ install_macos() {
   command -v brew >/dev/null 2>&1 || fail "Homebrew is required: https://brew.sh"
   taps=$(brew tap)
   if printf '%s\n' "$taps" | grep -Fqx 'freepass-wifi/freepass-wifi'; then
-    brew update
+    brew update || echo "warning: brew update failed; continuing" >&2
   else
     brew tap freepass-wifi/freepass-wifi https://github.com/freepass-wifi/freepass-wifi
   fi
@@ -52,7 +52,7 @@ install_linux() {
   expected=
   IFS=$(printf ' \t\r') read -r expected _ < "$tmp/$asset.sha256" || true
   case "$expected" in
-    *[!0-9a-f]* | "") fail "invalid checksum file for $asset" ;;
+    *[!0123456789abcdef]* | "") fail "invalid checksum file for $asset" ;;
   esac
   [ "${#expected}" -eq 64 ] || fail "invalid checksum file for $asset"
   actual_line=$(cd "$tmp" && sha256sum "$asset") || fail "cannot checksum $asset"
