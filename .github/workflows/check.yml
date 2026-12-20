@@ -84,7 +84,10 @@ jobs:
           env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"
           grep -Fqx 'brew upgrade freepass-wifi/freepass-wifi/freepass-wifi' "$sb/log"
           [ "$(grep -c '^fw status$' "$sb/log")" -eq 2 ]
-          ! grep -Fqx 'fw on' "$sb/log"
+          if grep -Fqx 'fw on' "$sb/log"; then
+            echo "error: expected freepass-wifi to stay off" >&2
+            exit 1
+          fi
 
           # 3. Linux fresh install with valid checksum -> runs archive installer + freepass-wifi on
           reset_sb linux-ok
@@ -127,5 +130,8 @@ jobs:
             exit 1
           fi
           grep -Fq 'checksum mismatch' "$sb/err"
-          ! grep -Fq 'pkg-install' "$sb/log"
+          if grep -Fq 'pkg-install' "$sb/log"; then
+            echo "error: archive installer ran despite checksum mismatch" >&2
+            exit 1
+          fi
           [ -z "$(ls -A "$sb/tmp")" ]
