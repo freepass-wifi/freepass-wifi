@@ -15,7 +15,6 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check syntax and shell lint
         run: |
-          command -v dash >/dev/null || sudo apt-get install -y dash
           ruby -c Formula/freepass-wifi.rb
           dash -n install.sh
           shellcheck -s sh install.sh
@@ -51,10 +50,12 @@ jobs:
           FW
               chmod +x "$STUB_DIR/bin/freepass-wifi"
               ;;
+            *) exit 1 ;;
           esac
           EOF
           chmod +x "$sb/bin/uname" "$sb/bin/brew"
           env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"
+          grep -Fqx 'brew tap freepass-wifi/freepass-wifi https://github.com/freepass-wifi/freepass-wifi' "$sb/log"
           grep -Fqx 'brew install freepass-wifi/freepass-wifi/freepass-wifi' "$sb/log"
           grep -Fqx 'fw on' "$sb/log"
 
@@ -105,8 +106,8 @@ jobs:
             if [ "$1" = "-o" ]; then out="$2"; shift 2; else url="$1"; shift; fi
           done
           case "$url" in
-            *.sha256) cp "$STUB_DIR/asset.sha256" "$out" ;;
-            *.tar.gz) cp "$STUB_DIR/asset.tar.gz" "$out" ;;
+            */freepass-wifi-linux-amd64.tar.gz.sha256) cp "$STUB_DIR/asset.sha256" "$out" ;;
+            */freepass-wifi-linux-amd64.tar.gz) cp "$STUB_DIR/asset.tar.gz" "$out" ;;
             *) exit 1 ;;
           esac
           EOF
@@ -114,14 +115,17 @@ jobs:
           env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"
           grep -Fqx 'pkg-install' "$sb/log"
           grep -Fqx 'fw on' "$sb/log"
+          [ -z "$(ls -A "$sb/tmp")" ]
 
           # 4. Linux checksum mismatch -> fails without running archive installer
           reset_sb linux-bad
           cp "$root/linux-ok/bin/uname" "$root/linux-ok/bin/curl" "$sb/bin/"
           cp "$root/linux-ok/asset.tar.gz" "$sb/asset.tar.gz"
           printf '%064d  freepass-wifi-linux-amd64.tar.gz\n' 0 > "$sb/asset.sha256"
-          if env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh"; then
+          if env -i PATH="$sb/bin:/usr/bin:/bin" TMPDIR="$sb/tmp" STUB_LOG="$sb/log" STUB_DIR="$sb" dash "$repo_root/install.sh" 2>"$sb/err"; then
             echo "error: expected checksum mismatch failure" >&2
             exit 1
           fi
+          grep -Fq 'checksum mismatch' "$sb/err"
           ! grep -Fq 'pkg-install' "$sb/log"
+          [ -z "$(ls -A "$sb/tmp")" ]
